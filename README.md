@@ -38,6 +38,6 @@ Build distribution:
 
 # Translation contributions
 
-Translate the app to your own language through [Weblate](https://hosted.weblate.org/engage/escalar-alcoia-i-comtat/).
+Translate the app to your own language through [Weblate](https://translate.codeberg.org/engage/escalar-alcoia-i-comtat/).
 
-[![Estat de la traducció](https://hosted.weblate.org/widget/escalar-alcoia-i-comtat/multi-auto.svg)](https://hosted.weblate.org/engage/escalar-alcoia-i-comtat/)
+[![Estat de la traducció](https://translate.codeberg.org/widget/escalar-alcoia-i-comtat/multi-auto.svg)](https://translate.codeberg.org/engage/escalar-alcoia-i-comtat/)
