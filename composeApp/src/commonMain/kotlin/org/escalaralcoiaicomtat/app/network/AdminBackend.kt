@@ -5,12 +5,16 @@ import io.github.vinceglb.filekit.PlatformFile
 import io.github.vinceglb.filekit.readBytes
 import io.ktor.client.request.bearerAuth
 import io.ktor.client.request.forms.submitFormWithBinaryData
+import io.ktor.http.ContentType
+import io.ktor.http.Headers
+import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.URLBuilder
 import io.ktor.http.appendPathSegments
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.builtins.ListSerializer
 import org.escalaralcoiaicomtat.app.data.Area
+import org.escalaralcoiaicomtat.app.json
 import org.escalaralcoiaicomtat.app.data.Blocking
 import org.escalaralcoiaicomtat.app.data.DataType
 import org.escalaralcoiaicomtat.app.data.DataTypeWithGPX
@@ -28,6 +32,7 @@ import org.escalaralcoiaicomtat.app.data.generic.LatLng
 import org.escalaralcoiaicomtat.app.data.generic.PhoneSignalAvailability
 import org.escalaralcoiaicomtat.app.data.generic.PitchInfo
 import org.escalaralcoiaicomtat.app.data.generic.Point
+import org.escalaralcoiaicomtat.common.topo.Topo
 import org.escalaralcoiaicomtat.app.database.DatabaseInterface
 import org.escalaralcoiaicomtat.app.database.SettingsKeys
 import org.escalaralcoiaicomtat.app.database.byType
@@ -360,6 +365,34 @@ object AdminBackend : Backend() {
         path: Path,
         progress: (suspend (current: Long, total: Long) -> Unit)? = null,
     ): Path? = patch(path, DataTypes.Path, Path.serializer(), progress)
+
+    /**
+     * Saves the topo of [sector]: its route drawing as data, and the [background] it's drawn on (a PNG image). The server
+     * renders the sector's image from them, and returns the updated sector.
+     */
+    suspend fun patchTopo(
+        sector: Sector,
+        topo: Topo,
+        background: ByteArray,
+        progress: (suspend (current: Long, total: Long) -> Unit)? = null
+    ): Sector {
+        val token = settings.getStringOrNull(SettingsKeys.API_KEY)
+        checkNotNull(token) { "There isn't any stored token." }
+        require(sector.id > 0) { "The sector must already exist in order to set its topo." }
+
+        return submitForm(
+            UpdateResponseData.serializer(Sector.serializer()),
+            DataTypes.Sector.path, sector.id,
+            progress = progress,
+            requestBuilder = { bearerAuth(token) },
+        ) {
+            append("topo", json.encodeToString(Topo.serializer(), topo))
+            append("topoImage", background, Headers.build {
+                append(HttpHeaders.ContentType, ContentType.Image.PNG.toString())
+                append(HttpHeaders.ContentDisposition, "filename=\"topo.png\"")
+            })
+        }.element.also { DatabaseInterface.sectors().update(listOf(it)) }
+    }
 
     suspend fun delete(area: Area) = delete(area, DataTypes.Area)
     suspend fun delete(zone: Zone) = delete(zone, DataTypes.Zone)

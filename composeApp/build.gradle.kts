@@ -130,6 +130,11 @@ kotlin {
             }
         }
 
+        // Code shared with the backend, from the common submodule (https://github.com/Escalar-Alcoia-i-Comtat/Common)
+        commonMain {
+            kotlin.srcDir(rootProject.file("common/src/commonMain/kotlin"))
+        }
+
         commonMain.dependencies {
             // Compose - Base
             implementation(compose.components.resources)
@@ -331,6 +336,9 @@ kotlin {
                 // Semantic Versioning
                 implementation(libs.semver)
 
+                // Reading Illustrator files to import topos
+                implementation(libs.pdfbox)
+
                 implementation(libs.sentry)
             }
         }
@@ -480,4 +488,23 @@ tasks.withType(KotlinCompilationTask::class.java) {
     compilerOptions {
         freeCompilerArgs.add("-Xexpect-actual-classes")
     }
+}
+
+// Imports Illustrator topos from the command line, see ImportTopoCli.kt:
+// ./gradlew :composeApp:importTopo -Pai=<file.ai or directory> -Pout=<output directory> [-Pimages=false] [-Ppositions=automatic]
+tasks.register<JavaExec>("importTopo") {
+    group = "topo"
+    description = "Imports Illustrator topos into topo.json and background.png files"
+    val compilation = kotlin.targets.getByName("desktop").compilations.getByName("main")
+    dependsOn(compilation.compileTaskProvider)
+    classpath = files(compilation.output.allOutputs, compilation.runtimeDependencyFiles)
+    mainClass = "org.escalaralcoiaicomtat.app.topo.importer.ImportTopoCliKt"
+    workingDir = rootDir
+    jvmArgs("-Xmx4g", "-Djava.awt.headless=true")
+    args(
+        providers.gradleProperty("ai").orElse("").get(),
+        providers.gradleProperty("out").orElse("build/topos").get(),
+        providers.gradleProperty("images").orElse("true").get(),
+        providers.gradleProperty("positions").orElse("drawing").get()
+    )
 }

@@ -34,6 +34,7 @@ import org.escalaralcoiaicomtat.app.exception.StringException
 import org.escalaralcoiaicomtat.app.platform.clipEntryOf
 import org.escalaralcoiaicomtat.app.ui.dialog.DeleteConfirmationDialog
 import org.escalaralcoiaicomtat.app.ui.model.EditorModel
+import org.escalaralcoiaicomtat.app.ui.platform.TopoImportButton
 import org.escalaralcoiaicomtat.app.ui.reusable.editor.RichTextEditor
 import org.escalaralcoiaicomtat.app.ui.reusable.form.*
 import org.escalaralcoiaicomtat.app.ui.state.LaunchedKeyEvent
@@ -349,6 +350,15 @@ private fun <DT : DataType> EditorContent(
             } else null,
             enabled = !isLoading,
         )
+
+        // The route drawing can be imported from Illustrator once the sector exists (desktop only)
+        if (!isCreate) {
+            TopoImportButton(
+                sector = item,
+                enabled = !isLoading,
+                modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+            )
+        }
 
         ExternalTracksEditor(
             tracks = item.tracks.orEmpty(),

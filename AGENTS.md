@@ -14,6 +14,17 @@ Kotlin Multiplatform and Compose Multiplatform. It targets Android, iOS, Desktop
   AGit flow (`git push origin HEAD:refs/for/master`): it creates PRs that aren't backed by a branch, so later
   pushes to the branch don't reach the PR.
 
+## Common module
+
+Code shared with the backend lives in the [Common](https://github.com/Escalar-Alcoia-i-Comtat/Common) repository,
+included as a git submodule in `common/`. Its sources are compiled as part of `commonMain` (see
+`composeApp/build.gradle.kts`), so its classes, in the `org.escalaralcoiaicomtat.common` package, are used like any other.
+
+- Clone with `git clone --recurse-submodules`, or run `git submodule update --init` in an existing clone.
+- Put code there when both the app and the backend need it, instead of copying it. Its README has the rules: only the
+  standard library and kotlinx.serialization, and backwards-compatible changes to serialized classes.
+- Changes to it are committed and pushed in the Common repository first, then the submodule is updated here.
+
 ## Modules
 
 | Module        | Plugin                                     | Purpose                                                                                 |
@@ -87,6 +98,40 @@ Tests:
 - `android/google-services.json` (gitignored) is required to build the Android app. Without it,
   `processDebugGoogleServices` fails.
 - BuildKonfig generates the `build.BuildKonfig` object (base URL, tokens, version, build date).
+
+## Topos (route drawings as data)
+
+A sector's route drawing can be stored as data (a *topo*) instead of a flat image. The format is
+`org.escalaralcoiaicomtat.common.topo.Topo`, from the Common module (see below), so the app and the backend use the
+same definition:
+
+- a graph of nodes (starts, anchors, belays, junctions) joined by edges (cubic Béziers, solid or dashed), with
+  routes as ordered lists of edges, plus bolts, free labels and a copyright corner;
+- coordinates normalized to the topo's background image (0..1, `y` going down);
+- colours, route numbers and grades aren't stored: they come from each route's data. Neither is the copyright's text,
+  only its corner: the server writes "© Àlex Mora, Escalar Alcoià i Comtat <year>" with the year the image is rendered.
+
+When a sector has a topo, **the server renders the sector's image from it**, so clients keep showing a normal image and
+nothing else in the app needs to know about topos. Route texts use free replacements of the Illustrator fonts
+(Candara: Source Sans 3, Eras Medium ITC: Signika, Segoe UI: Work Sans).
+
+Topos are imported from the original Illustrator files, in the **desktop app only** (`desktopMain/.../topo`):
+- `topo/importer`: reads the PDF part of `.ai` files with PDFBox (`AiDocument`), suggests the topo from the drawing
+  inside the photo (`TopoSuggester`), holds the admin's corrections (`ImportSession`), and renders the background
+  without what the topo draws (`BackgroundBaker`).
+- The import screen (`ui/platform/TopoImport.desktop.kt`, `topo/ui/TopoImportModel.kt`) opens from the sector editor,
+  and saves with `AdminBackend.patchTopo`.
+- `.ai` files saved without "Create PDF Compatible File" can't be read and must be re-saved from Illustrator.
+- Route numbers and grades are placed where they are in the drawing, or, with automatic positions, left out of the topo
+  so the server places them (grade at the middle of the line, number below its start).
+
+To try the importer and the server's renderer from the command line:
+
+```shell
+./gradlew :composeApp:importTopo -Pai=<file.ai or directory> -Pout=<directory> [-Pimages=false] [-Ppositions=automatic]
+# then, in the backend repository:
+./gradlew renderTopo -Pdir=<directory>/<file name>
+```
 
 ## Build commands
 
