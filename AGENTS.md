@@ -135,7 +135,9 @@ When writing workflows for Codeberg:
 - Short action references (`owner/action@v1`) resolve to the `https://data.forgejo.org` mirror, not GitHub.
   If the mirror doesn't have an action, use its full URL: `uses: https://github.com/owner/action@v1`.
 - GitHub-only actions don't work, including ones that call the GitHub REST API for releases, labels or dependency
-  review. Release files are uploaded with `scripts/upload-release-assets.sh`, which uses the Forgejo API.
+  review. For artifacts, `actions/upload-artifact` v4+ refuses to run outside GitHub; use
+  `https://code.forgejo.org/forgejo/upload-artifact@v4`. Release files are uploaded with
+  `scripts/upload-release-assets.sh`, which uses the Forgejo API.
 - Shared setup (checkout, JDK, Gradle) is the composite action `.forgejo/actions/job-set-up`.
 - The job image doesn't include Java or the Android SDK. The shared set-up action installs both (the SDK only on
   Linux) before Gradle runs, so use it in any job that runs Gradle.
