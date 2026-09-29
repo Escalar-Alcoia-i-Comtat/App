@@ -22,6 +22,12 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      - name: Check secrets
+        env:
+          DOCKER_HUB_USERNAME: ${{ secrets.DOCKER_HUB_USERNAME }}
+          DOCKER_HUB_PASSWORD: ${{ secrets.DOCKER_HUB_PASSWORD }}
+        run: bash ./scripts/require-secrets.sh DOCKER_HUB_USERNAME DOCKER_HUB_PASSWORD
+
       - name: Job set up
         uses: ./.forgejo/actions/job-set-up
 
