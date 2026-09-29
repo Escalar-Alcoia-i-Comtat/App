@@ -29,7 +29,7 @@ jobs:
 
       - name: Commit modified version code file
         id: commit_version_code
-        uses: stefanzweifel/git-auto-commit-action@v7
+        uses: https://github.com/stefanzweifel/git-auto-commit-action@v7
         with:
           commit_message: 'Updated Version'
           file_pattern: 'version.properties iosApp/iosApp.xcodeproj/project.pbxproj iosApp/iosApp/Info.plist composeApp/src/commonMain/composeResources/values-*/strings.xml'
@@ -51,7 +51,7 @@ jobs:
 
       - name: Commit modified files
         id: commit_files
-        uses: stefanzweifel/git-auto-commit-action@v7
+        uses: https://github.com/stefanzweifel/git-auto-commit-action@v7
         with:
           commit_message: 'Updated Version'
           file_pattern: 'version.properties strings.xml'
@@ -73,7 +73,7 @@ jobs:
 
       - name: Commit modified files
         id: commit_files
-        uses: stefanzweifel/git-auto-commit-action@v7
+        uses: https://github.com/stefanzweifel/git-auto-commit-action@v7
         with:
           commit_message: 'Updated credits'
           file_pattern: 'credits.json'
@@ -96,7 +96,7 @@ jobs:
           python-version: '3.10'
 
       - name: Job set up
-        uses: ./.github/actions/job-set-up
+        uses: ./.forgejo/actions/job-set-up
 
       # Refresh the version name again just in case
       - name: Update version name
@@ -124,16 +124,16 @@ jobs:
         run: ./gradlew :android:bundleRelease :android:assembleRelease
 
       - name: Release AAB & APK
-        uses: softprops/action-gh-release@v3
         if: startsWith(github.ref, 'refs/tags/')
-        with:
-          files: |
-            ./android/build/outputs/**/*.aab
-            ./android/build/outputs/**/*.apk
+        env:
+          API_URL: ${{ github.server_url }}/api/v1/repos/${{ github.repository }}
+          RELEASE_ID: ${{ github.event.release.id }}
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: find android/build/outputs \( -name '*.aab' -o -name '*.apk' \) -exec bash ./scripts/upload-release-assets.sh {} +
 
       - name: Upload to Play Store
         id: upload_play_store
-        uses: r0adkll/upload-google-play@v1.1.5
+        uses: https://github.com/r0adkll/upload-google-play@v1.1.5
         with:
           serviceAccountJsonPlainText: ${{ secrets.PLAY_STORE_GOOGLE_CLOUD_JSON }}
           packageName: org.escalaralcoiaicomtat.android
@@ -146,45 +146,116 @@ jobs:
 
   build-desktop:
     name: Build for Desktop
+    # Linux runs on Codeberg's runners, macOS on the self-hosted "Mac Mini" runner.
+    # Windows is not built: Compose can only package for the OS it runs on.
     runs-on: ${{ matrix.os }}
     strategy:
       matrix:
-        os: [ubuntu-24.04, ubuntu-22.04, macos-latest, windows-latest]
+        os: [ubuntu-latest, macos]
 
     needs: [update-version-name, clean-resources, update-credits]
 
     steps:
       - uses: actions/checkout@v7
+      # setup-python doesn't work on the self-hosted macOS runner; it uses Homebrew's python3 from PATH instead
       - uses: actions/setup-python@v7
+        if: matrix.os != 'macos'
         with:
           python-version: '3.10'
 
       - name: Job set up
-        uses: ./.github/actions/job-set-up
+        uses: ./.forgejo/actions/job-set-up
 
       # Refresh the version name again just in case
       - name: Update version name
-        run: python ./scripts/updateVersionName.py --name=${{ github.event.release.name }}
+        run: python3 ./scripts/updateVersionName.py --name=${{ github.event.release.name }}
 
 
       - name: Write local.properties
         run: echo '${{ secrets.LOCAL_PROPERTIES }}' > local.properties
 
+      # Imports the Developer ID certificate into a temporary keychain, removed at the end of the job
+      - name: Import macOS signing certificate
+        if: matrix.os == 'macos'
+        id: macos_signing
+        env:
+          MACOS_CERTIFICATE_BASE64: ${{ secrets.MACOS_CERTIFICATE_BASE64 }}
+          MACOS_CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
+        run: |
+          CERTIFICATE_PATH=$RUNNER_TEMP/macos_certificate.p12
+          KEYCHAIN_PATH=$RUNNER_TEMP/macos-signing.keychain-db
+          KEYCHAIN_PASSWORD=$(uuidgen)
+
+          echo -n "$MACOS_CERTIFICATE_BASE64" | base64 --decode -o $CERTIFICATE_PATH
+
+          security create-keychain -p "$KEYCHAIN_PASSWORD" $KEYCHAIN_PATH
+          security set-keychain-settings -lut 21600 $KEYCHAIN_PATH
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" $KEYCHAIN_PATH
+
+          security import $CERTIFICATE_PATH -P "$MACOS_CERTIFICATE_PASSWORD" -A -t cert -f pkcs12 -k $KEYCHAIN_PATH
+          rm $CERTIFICATE_PATH
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$KEYCHAIN_PASSWORD" $KEYCHAIN_PATH
+
+          security list-keychains -d user -s $KEYCHAIN_PATH $(security list-keychains -d user | sed -e 's/^[[:space:]]*"//' -e 's/"[[:space:]]*$//')
+
+          # Resolve the identity (e.g. "Developer ID Application: Name (TEAMID)") so a renewed certificate
+          # doesn't require changing the workflow
+          IDENTITY=$(security find-identity -v -p codesigning $KEYCHAIN_PATH | grep "Developer ID Application" | head -1 | sed -E 's/.*"(.*)"/\1/')
+          if [ -z "$IDENTITY" ]; then
+            echo "::error::No 'Developer ID Application' identity found in the imported certificate"
+            exit 1
+          fi
+          echo "keychain=$KEYCHAIN_PATH" >> $GITHUB_OUTPUT
+          echo "identity=$IDENTITY" >> $GITHUB_OUTPUT
+
       - name: Build
+        env:
+          MACOS_SIGNING_IDENTITY: ${{ steps.macos_signing.outputs.identity }}
         run: ./gradlew :composeApp:packageReleaseDistributionForCurrentOS
 
+      - name: Notarize DMG
+        if: matrix.os == 'macos'
+        env:
+          MACOS_SIGNING_IDENTITY: ${{ steps.macos_signing.outputs.identity }}
+          NOTARIZATION_APPLE_ID: ${{ secrets.NOTARIZATION_APPLE_ID }}
+          NOTARIZATION_PASSWORD: ${{ secrets.NOTARIZATION_PASSWORD }}
+          NOTARIZATION_TEAM_ID: "UQSVPP37UL"
+        run: |
+          # Stapling can fail right after a successful notarization, because Apple reports "Accepted" before the
+          # ticket reaches its CDN. Re-running re-submits (almost instant for an already-approved binary) and
+          # retries the staple.
+          MAX_ATTEMPTS=4
+          for attempt in $(seq 1 "$MAX_ATTEMPTS"); do
+            if ./gradlew :composeApp:notarizeReleaseDmg; then
+              exit 0
+            fi
+            if [ "$attempt" -eq "$MAX_ATTEMPTS" ]; then
+              echo "::error::notarizeReleaseDmg failed after $MAX_ATTEMPTS attempts"
+              exit 1
+            fi
+            echo "notarizeReleaseDmg failed (attempt $attempt/$MAX_ATTEMPTS). Waiting 90s before retrying..."
+            sleep 90
+          done
+
+      - name: Remove signing keychain
+        if: always() && steps.macos_signing.outputs.keychain != ''
+        run: security delete-keychain "${{ steps.macos_signing.outputs.keychain }}"
+
       - name: Rename deb
-        if: startsWith(matrix.os, 'ubuntu')
-        run: mv composeApp/build/compose/binaries/main-release/deb/*.deb composeApp/build/compose/binaries/main-release/deb/escalar-alcoia-i-comtat_${{ matrix.os }}_amd64.deb
+        if: matrix.os == 'ubuntu-latest'
+        run: mv composeApp/build/compose/binaries/main-release/deb/*.deb composeApp/build/compose/binaries/main-release/deb/escalar-alcoia-i-comtat_amd64.deb
+
+      - name: Rename dmg
+        if: matrix.os == 'macos'
+        run: mv composeApp/build/compose/binaries/main-release/dmg/*.dmg composeApp/build/compose/binaries/main-release/dmg/escalar-alcoia-i-comtat_macos_arm64.dmg
 
       - name: Release
-        uses: softprops/action-gh-release@v3
         if: startsWith(github.ref, 'refs/tags/')
-        with:
-          files: |
-            composeApp/build/compose/binaries/main-release/**/*.dmg
-            composeApp/build/compose/binaries/main-release/**/*.exe
-            composeApp/build/compose/binaries/main-release/**/*.deb
+        env:
+          API_URL: ${{ github.server_url }}/api/v1/repos/${{ github.repository }}
+          RELEASE_ID: ${{ github.event.release.id }}
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: find composeApp/build/compose/binaries/main-release \( -name '*.deb' -o -name '*.dmg' \) -exec bash ./scripts/upload-release-assets.sh {} +
 
   build-java:
     name: Build for Java
@@ -201,7 +272,7 @@ jobs:
           python-version: '3.10'
 
       - name: Job set up
-        uses: ./.github/actions/job-set-up
+        uses: ./.forgejo/actions/job-set-up
 
       # Refresh the version name again just in case
       - name: Update version name
@@ -215,11 +286,12 @@ jobs:
         run: ./gradlew :composeApp:packageReleaseUberJarForCurrentOS
 
       - name: Release
-        uses: softprops/action-gh-release@v3
         if: startsWith(github.ref, 'refs/tags/')
-        with:
-          files: |
-            composeApp/build/compose/jars/*.jar
+        env:
+          API_URL: ${{ github.server_url }}/api/v1/repos/${{ github.repository }}
+          RELEASE_ID: ${{ github.event.release.id }}
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bash ./scripts/upload-release-assets.sh composeApp/build/compose/jars/*.jar
 
   build-wasm:
     name: Build for Web
@@ -232,31 +304,26 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: '3.10'
+      # Must run before updating the version name: it checks out the code again
+      - name: Job set up
+        uses: ./.forgejo/actions/job-set-up
+
       # Refresh the version name again just in case
       - name: Update version name
         run: python ./scripts/updateVersionName.py --name=${{ github.event.release.name }}
-
-      - name: Set up QEMU
-        uses: docker/setup-qemu-action@v4
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v4
-      - name: Login to Docker Hub
-        uses: docker/login-action@v4
-        with:
-          username: ${{ secrets.DOCKER_HUB_USERNAME }}
-          password: ${{ secrets.DOCKER_HUB_PASSWORD }}
 
       - name: Build distribution
         run: |
           ./gradlew :composeApp:wasmJsBrowserDistribution --stacktrace --no-daemon
 
       # Build and push the release image, tagging it as latest and the release tag
+      # Same image as external.Dockerfile
       - name: Build and push release
-        uses: docker/build-push-action@v7
         if: ${{ github.event_name == 'release' }}
+        uses: ./.forgejo/actions/publish-web-image
         with:
-          push: true
-          tags: arnyminerz/escalaralcoiaicomtat-web:latest,arnyminerz/escalaralcoiaicomtat-web:${{ github.event.release.tag_name }}
-          context: .
-          # Since we have manually built the Gradle distribution, use external.Dockerfile
-          file: external.Dockerfile
+          distribution: composeApp/build/dist/wasmJs/productionExecutable
+          image: arnyminerz/escalaralcoiaicomtat-web:latest
+          extra-tags: ${{ github.event.release.tag_name }}
+          username: ${{ secrets.DOCKER_HUB_USERNAME }}
+          password: ${{ secrets.DOCKER_HUB_PASSWORD }}

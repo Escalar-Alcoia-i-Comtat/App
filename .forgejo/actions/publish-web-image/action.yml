@@ -1,0 +1,47 @@
+name: Publish web image
+description: >-
+  Builds the web image from an already built Wasm distribution and pushes it to Docker Hub, without a Docker daemon
+  (see scripts/build-web-image.sh), so jobs don't need access to the runner's Docker.
+inputs:
+  distribution:
+    description: Directory with the built Wasm distribution
+    required: true
+  image:
+    description: Image and tag to push, e.g. arnyminerz/escalaralcoiaicomtat-web:latest
+    required: true
+  extra-tags:
+    description: Space-separated extra tags for the same image
+    required: false
+    default: ''
+  username:
+    description: Docker Hub username
+    required: true
+  password:
+    description: Docker Hub password or access token
+    required: true
+runs:
+  using: "composite"
+  steps:
+    - name: Install crane
+      shell: bash
+      env:
+        CRANE_VERSION: v0.22.1
+        CRANE_SHA256: 0ab7a1d6932a213aed964ce97666c3077fe691c8606413674a8b3e0b9ec4cda0
+      run: |
+        mkdir -p "$RUNNER_TEMP/crane"
+        cd "$RUNNER_TEMP/crane"
+        curl -fsSL -o crane.tgz "https://github.com/google/go-containerregistry/releases/download/$CRANE_VERSION/go-containerregistry_Linux_x86_64.tar.gz"
+        echo "$CRANE_SHA256  crane.tgz" | sha256sum -c -
+        tar xzf crane.tgz crane
+        echo "$RUNNER_TEMP/crane" >> "$GITHUB_PATH"
+
+    - name: Log in to Docker Hub
+      shell: bash
+      env:
+        USERNAME: ${{ inputs.username }}
+        PASSWORD: ${{ inputs.password }}
+      run: echo "$PASSWORD" | crane auth login index.docker.io -u "$USERNAME" --password-stdin
+
+    - name: Build and push
+      shell: bash
+      run: bash ./scripts/build-web-image.sh "${{ inputs.distribution }}" "${{ inputs.image }}" ${{ inputs.extra-tags }}

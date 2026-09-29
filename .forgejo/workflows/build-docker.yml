@@ -5,7 +5,7 @@ on:
     branches:
       - master
     paths:
-      - '.github/workflows/build-docker.yml'
+      - '.forgejo/workflows/build-docker.yml'
       - 'composeApp/src/commonMain/**'
       - 'composeApp/src/wasmJsMain/**'
       - '**/*.gradle.kts'
@@ -21,15 +21,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - name: Set up QEMU
-        uses: docker/setup-qemu-action@v4
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v4
-      - name: Login to Docker Hub
-        uses: docker/login-action@v4
-        with:
-          username: ${{ secrets.DOCKER_HUB_USERNAME }}
-          password: ${{ secrets.DOCKER_HUB_PASSWORD }}
+
+      - name: Job set up
+        uses: ./.forgejo/actions/job-set-up
 
       - name: Build distribution
         env:
@@ -38,11 +32,11 @@ jobs:
         run: |
           ./gradlew :composeApp:wasmJsBrowserDevelopmentExecutableDistribution --stacktrace --no-daemon
 
+      # Same image as standalone.Dockerfile
       - name: Build and push development
-        uses: docker/build-push-action@v7
+        uses: ./.forgejo/actions/publish-web-image
         with:
-          push: true
-          tags: arnyminerz/escalaralcoiaicomtat-web:development
-          # There's an issue when building the regular Dockerfile, so build manually, and then push
-          # the standalone image
-          file: standalone.Dockerfile
+          distribution: composeApp/build/dist/wasmJs/developmentExecutable
+          image: arnyminerz/escalaralcoiaicomtat-web:development
+          username: ${{ secrets.DOCKER_HUB_USERNAME }}
+          password: ${{ secrets.DOCKER_HUB_PASSWORD }}

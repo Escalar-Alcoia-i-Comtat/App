@@ -4,7 +4,6 @@ import io.github.aakira.napier.Napier
 import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.promise
 import org.escalaralcoiaicomtat.app.data.DataTypes
 import org.escalaralcoiaicomtat.app.database.SettingsKeys
 import org.escalaralcoiaicomtat.app.database.settings
@@ -51,7 +50,7 @@ actual object SyncManager {
 
     @OptIn(DelicateCoroutinesApi::class)
     actual fun run(cause: Cause, syncId: Pair<DataTypes<*>, Int>?) {
-        GlobalScope.promise<Unit> {
+        GlobalScope.launch {
             DataSync.start(cause, syncId)
 
             if (syncId != null) {

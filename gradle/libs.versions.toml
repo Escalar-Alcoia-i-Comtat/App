@@ -1,10 +1,10 @@
 [versions]
 # View compatibility in: https://www.jetbrains.com/help/kotlin-multiplatform-dev/multiplatform-compatibility-guide.html
 #noinspection AndroidGradlePluginVersion
-agp = "9.0.0"
+agp = "9.4.1"
 androidx-activityCompose = "1.13.0"
 androidx-appcompat = "1.8.0"
-androidx-sqlite-bundled = "2.7.0"
+androidx-sqlite-bundled = "2.7.1"
 androidx-test-runner = "1.7.0"
 androidx-work = "2.12.0"
 buildkonfig = "0.23.0"
@@ -16,7 +16,7 @@ compose-navigation = "2.9.2"
 # Check latest at https://github.com/JetBrains/compose-multiplatform/releases
 compose-plugin = "1.12.1"
 compose-richeditor = "1.2.0"
-compose-ui = "1.11.4"
+compose-ui = "1.12.1"
 compose-viewModel = "2.11.0"
 compose-windowSizeClass = "0.5.0"
 filekit = "0.16.0"
@@ -41,7 +41,7 @@ room = "2.8.5"
 sentry-android = "6.23.0"
 sentry-multiplatform = "0.27.0"
 semver = "3.1.0"
-zoomimage = "1.6.0"
+zoomimage = "1.7.0"
 roomKtx = "2.8.5"
 
 [libraries]

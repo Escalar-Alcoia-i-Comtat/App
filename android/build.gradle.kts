@@ -77,6 +77,12 @@ android {
     androidResources {
         generateLocaleConfig = true
     }
+
+    lint {
+        // POST_NOTIFICATIONS is removed on purpose in composeApp's manifest: the app doesn't show notifications,
+        // but Firebase Messaging declares code that could.
+        disable += "NotificationPermission"
+    }
 }
 
 dependencies {

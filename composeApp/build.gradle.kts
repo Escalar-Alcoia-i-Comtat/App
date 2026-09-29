@@ -100,7 +100,6 @@ kotlin {
     }
 
     listOf(
-        iosX64(),
         iosArm64(),
         iosSimulatorArm64()
     ).forEach { iosTarget ->
@@ -288,12 +287,10 @@ kotlin {
             }
         }
 
-        val iosX64Main by getting
         val iosArm64Main by getting
         val iosSimulatorArm64Main by getting
         val iosMain by creating {
             dependsOn(mobileMain)
-            iosX64Main.dependsOn(this)
             iosArm64Main.dependsOn(this)
             iosSimulatorArm64Main.dependsOn(this)
 
@@ -309,12 +306,10 @@ kotlin {
             }
         }
 
-        val iosX64Test by getting
         val iosArm64Test by getting
         val iosSimulatorArm64Test by getting
         val iosTest by creating {
             dependsOn(commonTest.get())
-            iosX64Test.dependsOn(this)
             iosArm64Test.dependsOn(this)
             iosSimulatorArm64Test.dependsOn(this)
         }
@@ -361,7 +356,6 @@ dependencies {
 
     add("kspAndroid", libs.room.compiler)
 
-    add("kspIosX64", libs.room.compiler)
     add("kspIosArm64", libs.room.compiler)
     add("kspIosSimulatorArm64", libs.room.compiler)
 
@@ -419,13 +413,29 @@ compose.desktop {
                 )
                 bundleID = "org.escalaralcoiaicomtat.app"
                 dockName = "Escalar Alcoià i Comtat"
-                appStore = true
+                // The DMG is distributed outside the Mac App Store, signed with a Developer ID certificate
+                appStore = false
                 appCategory = "public.app-category.sports"
                 dmgPackageVersion = appVersionName
                 pkgPackageVersion = appVersionName
                 packageBuildVersion = appVersionName
                 dmgPackageBuildVersion = appVersionName
                 pkgPackageBuildVersion = appVersionName
+
+                // Signing and notarization are only enabled when CI provides the credentials,
+                // so local builds stay unsigned.
+                fun env(name: String) = System.getenv(name)?.takeIf { it.isNotBlank() }
+
+                val signingIdentity = env("MACOS_SIGNING_IDENTITY")
+                signing {
+                    sign.set(signingIdentity != null)
+                    signingIdentity?.let { identity.set(it) }
+                }
+                notarization {
+                    env("NOTARIZATION_APPLE_ID")?.let { appleID.set(it) }
+                    env("NOTARIZATION_PASSWORD")?.let { password.set(it) }
+                    env("NOTARIZATION_TEAM_ID")?.let { teamID.set(it) }
+                }
             }
         }
     }

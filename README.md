@@ -11,7 +11,7 @@ MAPBOX_ACCESS_TOKEN=pk.ey...
 
 ## Android
 
-A `google-services.json` file must be obtained and added to `composeApp`.
+A `google-services.json` file must be obtained and added to `android`.
 
 # Building
 
@@ -19,7 +19,7 @@ A `google-services.json` file must be obtained and added to `composeApp`.
 
 Compile APK and AAB:
 ```shell
-./gradlew :composeApp:bundleRelease :composeApp:assembleRelease
+./gradlew :android:bundleRelease :android:assembleRelease
 ```
 
 ## Desktop

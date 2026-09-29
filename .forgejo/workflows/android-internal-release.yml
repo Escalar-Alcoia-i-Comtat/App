@@ -5,7 +5,7 @@ on:
     branches:
       - master
     paths:
-      - '.github/workflows/android-internal-release.yml'
+      - '.forgejo/workflows/android-internal-release.yml'
       - 'android/**'
       - 'composeApp/**'
       - '*.gradle.kts'
@@ -41,7 +41,7 @@ jobs:
 
       - name: Commit modified files
         id: commit_files
-        uses: stefanzweifel/git-auto-commit-action@v7
+        uses: https://github.com/stefanzweifel/git-auto-commit-action@v7
         with:
           commit_message: 'Updated Version'
           file_pattern: 'version.properties composeApp/src/commonMain/composeResources/values-*/strings.xml'
@@ -61,7 +61,7 @@ jobs:
           submodules: recursive
 
       - name: Job set up
-        uses: ./.github/actions/job-set-up
+        uses: ./.forgejo/actions/job-set-up
 
       - name: Decode Keystore
         run: |
@@ -93,7 +93,7 @@ jobs:
 
       - name: Upload to Play Store
         id: upload_play_store
-        uses: r0adkll/upload-google-play@v1.1.5
+        uses: https://github.com/r0adkll/upload-google-play@v1.1.5
         with:
           serviceAccountJsonPlainText: ${{ secrets.PLAY_STORE_GOOGLE_CLOUD_JSON }}
           packageName: org.escalaralcoiaicomtat.android

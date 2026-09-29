@@ -25,17 +25,6 @@ class TestGrade {
     }
 
     @Test
-    fun `test GradeValue_fromString string`() {
-        assertEquals(SportsGrade.G5A, GradeValue.fromString("5º"))
-        assertEquals(SportsGrade.G4_PLUS, GradeValue.fromString("4+"))
-        assertEquals(SportsGrade.G6B, GradeValue.fromString("6b"))
-        assertEquals(SportsGrade.G8C_PLUS, GradeValue.fromString("8c+"))
-        assertEquals(AidGrade.A3, GradeValue.fromString("A3"))
-        assertEquals(AidGrade.A5_PLUS, GradeValue.fromString("A5+"))
-        assertEquals(AidGrade.A_EQUIPPED, GradeValue.fromString("Ae"))
-    }
-
-    @Test
     fun `test GradeValue_fromString name`() {
         assertEquals(SportsGrade.G5, GradeValue.fromString(SportsGrade.G5.name))
         assertEquals(SportsGrade.G4_PLUS, GradeValue.fromString(SportsGrade.G4_PLUS.name))

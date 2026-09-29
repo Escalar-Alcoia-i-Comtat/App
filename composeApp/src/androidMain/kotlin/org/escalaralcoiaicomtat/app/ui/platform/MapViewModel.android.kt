@@ -62,21 +62,21 @@ actual class MapViewModel actual constructor() : ViewModel() {
     private fun scanContainer(container: KmlContainer): List<LatLng> {
         val points = mutableListOf<LatLng>()
         if (container.hasPlacemarks()) {
-            Napier.v { "Analyzing ${container.placemarks.count()} placemarks..." }
-            for (pm in container.placemarks) {
-                pm.markerOptions?.also { Napier.d { "  Got 1 point" } }?.position?.let(points::add)
-                pm.polygonOptions?.points?.also { Napier.d { "  Got ${it.size} point(s)" } }
+            Napier.v { "Analyzing ${container.getPlacemarks().count()} placemarks..." }
+            for (pm in container.getPlacemarks()) {
+                pm.getMarkerOptions()?.also { Napier.d { "  Got 1 point" } }?.position?.let(points::add)
+                pm.getPolygonOptions()?.points?.also { Napier.d { "  Got ${it.size} point(s)" } }
                     ?.let(points::addAll)
-                pm.polylineOptions?.points?.also { Napier.d { "  Got ${it.size} point(s)" } }
+                pm.getPolylineOptions()?.points?.also { Napier.d { "  Got ${it.size} point(s)" } }
                     ?.let(points::addAll)
                 points.addAll(
-                    analyzeGeometry(pm.geometry).also { Napier.d { "  Got ${it.size} point(s)" } }
+                    analyzeGeometry(pm.getGeometry()).also { Napier.d { "  Got ${it.size} point(s)" } }
                 )
             }
         }
         if (container.hasContainers()) {
-            Napier.v { "Analyzing ${container.containers.count()} containers..." }
-            for (cn in container.containers) {
+            Napier.v { "Analyzing ${container.getContainers().count()} containers..." }
+            for (cn in container.getContainers()) {
                 points.addAll(
                     scanContainer(cn)
                 )
@@ -117,8 +117,8 @@ actual class MapViewModel actual constructor() : ViewModel() {
         return points
     }
 
-    private fun <T> analyzeGeometry(geometry: Geometry<T>): List<LatLng> {
-        return analyzeObject(geometry.geometryObject)
+    private fun analyzeGeometry(geometry: Geometry?): List<LatLng> {
+        return geometry?.let { analyzeObject(it.getGeometryObject()) } ?: emptyList()
     }
 
     private fun analyzeFeatures(features: Iterable<Feature>): List<LatLng> {
@@ -126,7 +126,7 @@ actual class MapViewModel actual constructor() : ViewModel() {
         Napier.v { "Analyzing ${features.count()} features..." }
         for (ft in features) {
             points.addAll(
-                analyzeGeometry(ft.geometry)
+                analyzeGeometry(ft.getGeometry())
             )
         }
         return points
@@ -149,15 +149,15 @@ actual class MapViewModel actual constructor() : ViewModel() {
             }
             val points = mutableListOf<LatLng>()
             if (layer.hasPlacemarks()) {
-                Napier.v { "Analyzing ${layer.placemarks.count()} placemarks..." }
-                for (pm in layer.placemarks) {
-                    val position = pm.markerOptions?.position ?: continue
+                Napier.v { "Analyzing ${layer.getPlacemarks().count()} placemarks..." }
+                for (pm in layer.getPlacemarks()) {
+                    val position = pm.getMarkerOptions()?.position ?: continue
                     points.add(position)
                 }
             }
             if (layer.hasContainers()) {
-                Napier.v { "Analyzing ${layer.containers.count()} containers..." }
-                for (cn in layer.containers) {
+                Napier.v { "Analyzing ${layer.getContainers().count()} containers..." }
+                for (cn in layer.getContainers()) {
                     points.addAll(
                         scanContainer(cn)
                     )
