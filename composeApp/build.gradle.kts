@@ -251,7 +251,7 @@ kotlin {
                 implementation(libs.compose.googleMaps.utils)
 
                 // Ktor client
-                implementation(libs.ktor.client.android)
+                implementation(libs.ktor.client.okhttp)
 
                 // KotlinX coroutines
                 implementation(libs.kotlinx.coroutines.android)
