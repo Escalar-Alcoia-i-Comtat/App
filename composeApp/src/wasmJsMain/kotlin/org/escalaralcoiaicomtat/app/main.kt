@@ -7,12 +7,18 @@ import androidx.navigation.ExperimentalBrowserHistoryApi
 import androidx.navigation.bindToBrowserNavigation
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
+import coil3.ImageLoader
+import coil3.compose.setSingletonImageLoaderFactory
+import coil3.network.ktor3.KtorNetworkFetcherFactory
 import io.github.aakira.napier.DebugAntilog
 import io.github.aakira.napier.Napier
 import kotlinx.browser.document
 import kotlinx.browser.window
 import org.escalaralcoiaicomtat.app.cache.StorageProvider
 import org.escalaralcoiaicomtat.app.cache.storageProvider
+import org.escalaralcoiaicomtat.app.network.ProtectedImages
+import org.escalaralcoiaicomtat.app.network.TurnstileCredentials
+import org.escalaralcoiaicomtat.app.network.createHttpClient
 import org.escalaralcoiaicomtat.app.sync.SyncManager
 import org.escalaralcoiaicomtat.app.ui.Locales
 import org.escalaralcoiaicomtat.app.ui.navigation.Destinations
@@ -24,6 +30,9 @@ fun main() {
 
     storageProvider = StorageProvider()
 
+    // Sector images are requested to the protected endpoint, verifying with Turnstile
+    ProtectedImages.enabled = true
+
     SyncManager.schedule()
 
     // Remove the loading indicator
@@ -32,6 +41,22 @@ fun main() {
     val body = document.body ?: return
 
     ComposeViewport(body) {
+        setSingletonImageLoaderFactory { context ->
+            ImageLoader.Builder(context)
+                .components {
+                    add(
+                        KtorNetworkFetcherFactory(
+                            httpClient = {
+                                createHttpClient {
+                                    install(ProtectedImages.Plugin) { credentials = TurnstileCredentials }
+                                }
+                            }
+                        )
+                    )
+                }
+                .build()
+        }
+
         val navController = rememberNavController()
 
         LaunchedEffect(Unit) {

@@ -15,6 +15,9 @@
     ></script>
     <script src="wasm-support.js"></script>-->
 
+    <!-- Cloudflare Turnstile, to verify the visitor before requesting protected images -->
+    <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
+
     <!-- WASM modules must be included after Sentry -->
     <script type="application/javascript" src="/webApp.js"></script>
 </head>
