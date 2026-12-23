@@ -76,4 +76,18 @@ class TestProtectedImages {
         )
         assertEquals(false, credentials.invalidated)
     }
+
+    @Test
+    fun requestsThatCannotBeSentDownloadTheFile() = runTest {
+        val requests = mutableListOf<String>()
+        val engine = MockEngine { request ->
+            requests += request.url.toString()
+            if (request.url.encodedPath.endsWith("/image")) error("Blocked by CORS")
+            respond("")
+        }
+        HttpClient(engine) {
+            install(ProtectedImages.Plugin) { credentials = Credentials(verified) }
+        }.get(url)
+        assertEquals(listOf(protectedUrl, downloadUrl), requests)
+    }
 }

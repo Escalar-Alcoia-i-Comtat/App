@@ -9,6 +9,7 @@ import io.ktor.http.Url
 import io.ktor.http.appendPathSegments
 import io.ktor.http.isSuccess
 import io.ktor.http.path
+import kotlin.coroutines.cancellation.CancellationException
 import kotlin.uuid.Uuid
 
 /** Proves to the server that the requests come from a genuine client. */
@@ -59,13 +60,20 @@ object ProtectedImages {
             val header = credentials.header()
             if (header != null) {
                 request.headers[header.first] = header.second
-                val call = proceed(request)
-                val status = call.response.status
-                if (status.isSuccess()) return@on call
+                try {
+                    val call = proceed(request)
+                    val status = call.response.status
+                    if (status.isSuccess()) return@on call
 
-                Napier.w { "Could not get a protected image: $status" }
-                if (status == HttpStatusCode.Unauthorized || status == HttpStatusCode.Forbidden) {
-                    credentials.invalidate()
+                    Napier.w { "Could not get a protected image: $status" }
+                    if (status == HttpStatusCode.Unauthorized || status == HttpStatusCode.Forbidden) {
+                        credentials.invalidate()
+                    }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Throwable) {
+                    // For example, browsers throw when CORS doesn't allow the request
+                    Napier.w(throwable = e) { "Could not request a protected image" }
                 }
                 request.headers.remove(header.first)
             }
