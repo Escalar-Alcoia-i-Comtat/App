@@ -44,6 +44,8 @@ jobs:
       - name: Build and push development
         uses: docker/build-push-action@v7
         with:
+          # Use the files built above, instead of a fresh clone of the repository
+          context: .
           push: true
           tags: arnyminerz/escalaralcoiaicomtat-web:development
           # There's an issue when building the regular Dockerfile, so build manually, and then push
