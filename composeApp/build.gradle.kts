@@ -272,6 +272,9 @@ kotlin {
                 implementation(project.dependencies.platform(libs.firebase.bom))
                 implementation(libs.firebase.analytics)
                 implementation(libs.firebase.messaging)
+
+                // App verification, for the protected images
+                implementation(libs.firebase.appcheck.playintegrity)
             }
         }
         getByName("androidHostTest") {
