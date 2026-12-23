@@ -8,6 +8,7 @@ import org.escalaralcoiaicomtat.app.cache.storageProvider
 import org.escalaralcoiaicomtat.app.database.getDatabaseBuilder
 import org.escalaralcoiaicomtat.app.database.roomDatabaseBuilder
 import org.escalaralcoiaicomtat.app.initializeSentry
+import org.escalaralcoiaicomtat.app.network.setupProtectedImages
 import org.escalaralcoiaicomtat.app.sync.SyncManager
 
 class App : Application() {
@@ -21,6 +22,9 @@ class App : Application() {
         Napier.base(DebugAntilog())
 
         Napier.v { "Napier is ready." }
+
+        // Sector images are requested to the protected endpoint
+        setupProtectedImages(this)
 
         // Initialize the storage provider
         storageProvider = StorageProvider(this)

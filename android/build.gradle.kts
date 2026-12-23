@@ -89,6 +89,10 @@ dependencies {
     implementation(projects.composeApp)
 
     debugImplementation(libs.compose.ui.tooling)
+
+    // App Check can't use Play Integrity in debug builds
+    debugImplementation(platform(libs.firebase.bom))
+    debugImplementation(libs.firebase.appcheck.debug)
 }
 
 // Prevent Sentry dependencies from being included in the Android app through the AGP.
