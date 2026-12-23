@@ -5,12 +5,13 @@ on:
     branches:
       - master
     paths:
-      - '.forgejo/workflows/android-internal-release.yml'
+      - '.github/workflows/android-internal-release.yml'
       - 'android/**'
       - 'composeApp/**'
       - '*.gradle.kts'
       - '*.properties'
       - 'gradle/**'
+      - 'common'
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -27,20 +28,6 @@ jobs:
           fetch-depth: 0
           submodules: recursive
 
-      # Checked before bumping the version, so a missing secret doesn't leave a version commit behind
-      - name: Check secrets
-        env:
-          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
-          KEYSTORE_ALIAS: ${{ secrets.KEYSTORE_ALIAS }}
-          KEYSTORE_ALIAS_PASSWORD: ${{ secrets.KEYSTORE_ALIAS_PASSWORD }}
-          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-          GOOGLE_SERVICES_BASE64: ${{ secrets.GOOGLE_SERVICES_BASE64 }}
-          LOCAL_PROPERTIES: ${{ secrets.LOCAL_PROPERTIES }}
-          PLAY_STORE_GOOGLE_CLOUD_JSON: ${{ secrets.PLAY_STORE_GOOGLE_CLOUD_JSON }}
-        run: >-
-          bash ./scripts/require-secrets.sh KEYSTORE_BASE64 KEYSTORE_ALIAS KEYSTORE_ALIAS_PASSWORD KEYSTORE_PASSWORD
-          GOOGLE_SERVICES_BASE64 LOCAL_PROPERTIES PLAY_STORE_GOOGLE_CLOUD_JSON
-
       - uses: actions/setup-python@v7
         with:
           python-version: '3.10'
@@ -55,7 +42,7 @@ jobs:
 
       - name: Commit modified files
         id: commit_files
-        uses: https://github.com/stefanzweifel/git-auto-commit-action@v7
+        uses: stefanzweifel/git-auto-commit-action@v7
         with:
           commit_message: 'Updated Version'
           file_pattern: 'version.properties composeApp/src/commonMain/composeResources/values-*/strings.xml'
@@ -75,23 +62,21 @@ jobs:
           submodules: recursive
 
       - name: Job set up
-        uses: ./.forgejo/actions/job-set-up
+        uses: ./.github/actions/job-set-up
 
       - name: Decode Keystore
-        env:
-          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
-        run: echo "$KEYSTORE_BASE64" | base64 --decode > keystore.jks
+        run: |
+          echo ${{ secrets.KEYSTORE_BASE64 }} > keystore.txt
+          base64 --decode keystore.txt > keystore.jks
 
       - name: Decode google-services.json
-        env:
-          GOOGLE_SERVICES_BASE64: ${{ secrets.GOOGLE_SERVICES_BASE64 }}
-        run: echo "$GOOGLE_SERVICES_BASE64" | base64 --decode > android/google-services.json
+        run: |
+          echo ${{ secrets.GOOGLE_SERVICES_BASE64 }} > google-services.base64
+          base64 --decode google-services.base64 > android/google-services.json
 
       - name: Write local.properties
         shell: bash
-        env:
-          LOCAL_PROPERTIES: ${{ secrets.LOCAL_PROPERTIES }}
-        run: printf '%s\n' "$LOCAL_PROPERTIES" > local.properties
+        run: echo '${{ secrets.LOCAL_PROPERTIES }}' > local.properties
 
       - name: Build AAB
         id: build_aab
@@ -102,14 +87,14 @@ jobs:
         run: ./gradlew :android:bundleRelease
       - name: AAB Artifact
         id: aab_artifact
-        uses: https://code.forgejo.org/forgejo/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: AAB Artifact
           path: ./android/build/outputs/bundle/release/android-release.aab
 
       - name: Upload to Play Store
         id: upload_play_store
-        uses: https://github.com/r0adkll/upload-google-play@v1.1.5
+        uses: r0adkll/upload-google-play@v1.1.5
         with:
           serviceAccountJsonPlainText: ${{ secrets.PLAY_STORE_GOOGLE_CLOUD_JSON }}
           packageName: org.escalaralcoiaicomtat.android
