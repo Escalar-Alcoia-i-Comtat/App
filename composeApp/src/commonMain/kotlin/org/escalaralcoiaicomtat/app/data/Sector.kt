@@ -11,7 +11,9 @@ import org.escalaralcoiaicomtat.app.data.generic.LatLng
 import org.escalaralcoiaicomtat.app.data.generic.PhoneSignalAvailability
 import org.escalaralcoiaicomtat.app.data.generic.SunTime
 import org.escalaralcoiaicomtat.app.data.serialization.UuidSerializer
+import org.escalaralcoiaicomtat.app.network.Backend
 import org.escalaralcoiaicomtat.app.network.BasicBackend
+import org.escalaralcoiaicomtat.app.network.ProtectedImages
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 
@@ -53,6 +55,11 @@ data class Sector(
     }
 
     override val parentId: Long get() = parentZoneId
+
+    override fun imageUrl(width: Int?, height: Int?): String? {
+        if (!ProtectedImages.enabled) return super<DataTypeWithImage>.imageUrl(width, height)
+        return image?.let { ProtectedImages.url(Backend.baseUrl, id, it, width, height).toString() }
+    }
 
     fun getGPXDownloadUrl(): Url? = gpx?.let(BasicBackend::downloadFileUrl)
 
