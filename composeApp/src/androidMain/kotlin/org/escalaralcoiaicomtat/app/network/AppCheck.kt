@@ -9,6 +9,7 @@ import com.google.firebase.appcheck.playintegrity.PlayIntegrityAppCheckProviderF
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 import kotlinx.coroutines.suspendCancellableCoroutine
+import org.escalaralcoiaicomtat.app.cache.encryptedImageCache
 
 /** Loads the sector images from the protected endpoint, verifying the app with Play Integrity. */
 fun setupProtectedImages(context: Context) {
@@ -24,7 +25,7 @@ fun setupProtectedImages(context: Context) {
     }
 
     ProtectedImages.enabled = true
-    SingletonImageLoader.setSafe { protectedImageLoader(it, credentials) }
+    SingletonImageLoader.setSafe { protectedImageLoader(it, credentials) { encryptedImageCache(it) } }
 }
 
 /**
