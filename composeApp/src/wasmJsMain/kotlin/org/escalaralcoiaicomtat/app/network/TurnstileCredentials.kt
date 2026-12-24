@@ -1,5 +1,6 @@
 package org.escalaralcoiaicomtat.app.network
 
+import build.BuildKonfig
 import io.github.aakira.napier.Napier
 import io.ktor.client.request.forms.submitForm
 import io.ktor.client.statement.bodyAsText
@@ -18,7 +19,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.long
 
 /** Public key of the Turnstile widget. The secret one is only known by the server. */
-private const val SITE_KEY = "0x4AAAAAAG-CNNBaCWE-Ar-Q"
+private val SITE_KEY = BuildKonfig.TURNSTILE_SITE_KEY ?: "0x4AAAAAAG-CNNBaCWE-Ar-Q"
 
 /**
  * Runs a Turnstile challenge, and gives its token. The widget is only shown if the visitor has to interact with it.

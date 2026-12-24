@@ -467,6 +467,9 @@ buildkonfig {
         buildConfigField(STRING, "MAPBOX_ACCESS_TOKEN", localProperties?.getProperty("MAPBOX_ACCESS_TOKEN") ?: System.getenv("MAPBOX_ACCESS_TOKEN"), nullable = true)
         buildConfigField(STRING, "SENTRY_DSN", localProperties?.getProperty("SENTRY_DSN") ?: System.getenv("SENTRY_DSN"), nullable = true)
 
+        // Only to test with another Turnstile widget, for example one that allows localhost
+        buildConfigField(STRING, "TURNSTILE_SITE_KEY", System.getenv("TURNSTILE_SITE_KEY"), nullable = true)
+
         buildConfigField(STRING, "VERSION_NAME", appVersionName)
         buildConfigField(INT, "VERSION_CODE", appVersionCode)
 
