@@ -1,0 +1,40 @@
+name: Check iOS compiles
+
+# Builds the Xcode project for the simulator, without signing, so no certificates are needed
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/check-ios.yml'
+      - 'composeApp/build.gradle.kts'
+      - 'composeApp/src/iosMain/**'
+      - 'gradle/**'
+      - 'iosApp/**'
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Job set up
+        uses: ./.github/actions/job-set-up
+
+      - name: Write local.properties
+        shell: bash
+        run: echo '${{ secrets.LOCAL_PROPERTIES }}' > local.properties
+
+      - uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+
+      - name: Build for the simulator
+        run: |
+          cd iosApp
+          xcrun xcodebuild \
+            -scheme "iosApp" \
+            -configuration "Debug" \
+            -sdk "iphonesimulator" \
+            -destination "generic/platform=iOS Simulator" \
+            ARCHS=arm64 \
+            CODE_SIGNING_ALLOWED=NO \
+            build

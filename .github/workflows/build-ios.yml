@@ -27,6 +27,16 @@ jobs:
         shell: bash
         run: echo '${{ secrets.LOCAL_PROPERTIES }}' > local.properties
 
+      # Without it, the app is built without verification
+      - name: Write GoogleService-Info.plist
+        shell: bash
+        env:
+          GOOGLE_SERVICE_INFO_BASE64: ${{ secrets.GOOGLE_SERVICE_INFO_BASE64 }}
+        run: |
+          if [ -n "$GOOGLE_SERVICE_INFO_BASE64" ]; then
+            echo "$GOOGLE_SERVICE_INFO_BASE64" | base64 --decode > iosApp/iosApp/GoogleService-Info.plist
+          fi
+
       - uses: maxim-lobanov/setup-xcode@v1
         with:
           xcode-version: latest-stable
@@ -67,7 +77,6 @@ jobs:
             -sdk "iphoneos" \
             -parallelizeTargets \
             -showBuildTimingSummary \
-            -disableAutomaticPackageResolution \
             -derivedDataPath "${RUNNER_TEMP}/Build/DerivedData" \
             -archivePath "${RUNNER_TEMP}/Build/Archives/iosApp.xcarchive" \
             -resultBundlePath "${RUNNER_TEMP}/Build/Artifacts/iosApp.xcresult" \

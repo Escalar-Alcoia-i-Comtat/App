@@ -21,3 +21,4 @@ keystore.jks
 .kotlin
 google-services.json
 *.bak
+iosApp/iosApp/GoogleService-Info.plist
