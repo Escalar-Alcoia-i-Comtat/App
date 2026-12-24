@@ -289,6 +289,7 @@ kotlin {
         getByName("androidDeviceTest") {
             dependencies {
                 implementation(libs.androidx.test.runner)
+                implementation(libs.ktor.client.mock)
 
                 implementation(libs.mockk.android)
                 implementation(libs.mockk.agent)
